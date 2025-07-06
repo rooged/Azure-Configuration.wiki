@@ -8,5 +8,54 @@ The Roo.Azure.Configuration packages are a C#, .NET 8 SDK designed to simplify a
 
 **Common.Utilities:** This package is a standalone set of functions that aren't usually required in most applications but are ease of life methods. The main functionality of the package is type extensions that simplify type conversion and allow null safe type conversion. There are extensions methods for string, Enum, DateTime, FilePath, object, and ActionResult. There's also boiler plate service's for Azure Blob and Azure File Share usage.
 
-## Usage
-For the time being, these packages can be used by downloading them from the repo and adding the csproj's to your solution. Once the project is in a more finalized state I'll be deploying them to NuGet.
+### Installing the packages
+You can install the packages into a project using the [NuGet Package Manager](https://learn.microsoft.com/en-us/nuget/consume-packages/install-use-packages-visual-studio) in Visual Studio, just look up [Roo.Azure.Configuration.Common](https://www.nuget.org/packages?q=Roo.Azure.Configuration.Common&includeComputedFrameworks=true&prerel=true) and you'll be able to install them. If you prefer using the dotnet CLI then you can do so with:
+```
+dotnet add package Roo.Azure.Configuration.Common
+dotnet add package Roo.Azure.Configuration.Common.Http
+dotnet add package Roo.Azure.Configuration.Common.Utilities
+```
+Or you can add the project reference directly in your .csproj with (replace the x.x.x with your desired version):
+```
+<ItemGroup>
+  <PackageReference Include="Roo.Azure.Configuration.Common" Version="x.x.x" />
+  <PackageReference Include="Roo.Azure.Configuration.Common.Http" Version="x.x.x" />
+  <PackageReference Include="Roo.Azure.Configuration.Common.Utilities" Version="x.x.x" />
+</ItemGroup>
+```
+
+### Getting started
+In your Program.cs, add values to the StartupModel then pass it to setup methods.
+
+Web application:
+```
+var builder = WebApplication.CreateBuilder(args);
+var startupModel = new StartupModel()
+{
+  //Set values
+}
+builder.AddAzureAppConfiguration(startupModel);
+builder.Services.ApplicationConfiguration(startupModel);
+var httpClients = new Dictionary<string, string>()
+{
+  { "YourClientName", "BaseUrlForTheClient" }
+};
+builder.Services.CommonPetsHttp(startupModel.ChannelId, httpClients);
+```
+
+Console application:
+```
+var builder = HostBuilder.ConfigureServices((hostContext, services) =>
+{
+  var startupModel = new StartupModel()
+  {
+    //Set values
+  }
+  services.ApplicationConfiguration(startupModel);
+  var httpClients = new Dictionary<string, string>()
+  {
+    { "YourClientName", "BaseUrlForTheClient" }
+  };
+  services.CommonPetsHttp(startupModel.ChannelId, httpClients);
+});
+```
