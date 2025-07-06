@@ -1,46 +1,41 @@
-Includes functionality to simplify application startup, service configuration, expand Azure App Insights logs and telemetry, Swagger setup, Redis integration, web app configuration, and certification validation.
+Includes functionality to simplify project startup configuration, expand Azure App Insights logs and telemetry with header propagation, Swagger setup, Azure Feature Manager, Azure Service Bus, Redis, certification validation, and an optional custom Exception model.
 
-### ApplicationConfiguration
-Includes standard setup and configuration of a .NET application. Includes setup for custom header inclusion, Swagger, Azure App Insights, Redis, HttpContextAccessor, Options, Session, and header forwarding.
-Use by including in Program.cs, add values to the StartupModel then pass it as the input.
-If a web application and using AzureApplicationConfiguration, place **after** AzureApplicationConfiguration.
+## Project Startup
+There are 3 methods that can help reduce project configuration in Program.cs as well as setup the rest of the packages functionalities and a 4th startup method for certificate validation. These methods aren't required to use the rest of the package but do make initial integration simpler. 
 
-**StartupModel:**<br/>
-**AppInsightsConnectionString:** [*Required*] Your connection string for Azure App Insights.<br/>
-**AppConfigurationConnectionString:** [*Required*] Your connection string for Azure App Configuration.<br/>
-**RedisConnectionString:** [*Optional*] Your connection string for Redis. Ignore to not configure Redis.<br/>
-**ChannelId:** [*Required*] The name of the application, used for HTTP calls and App Insights logs.<br/>
-**UseCertificateForwarding:** [*Optional*] Whether to use certificate forwarding middleware for authentication. Default is false.<br/>
-**UseHeaderValidation:** [*Optional*] Whether to use header middleware for validating custom headers are in incoming HTTP calls. Default is true.<br/>
-**UseExceptionFilter:** [*Optional*] Use exception filter for excpetion handling during HTTP calls. Default is true.<br/>
-**AppConfigurationSections:** [*Optional*] Use to pull only specific sections from Azure App Configuration.<br/>
-**AppConfigRefreshTriggerKey:** [*Optional*] The key-value in App Configuration to be refreshed whenever one is triggered. Default is the Sentinel settings key.<br/>
-**SwaggerBasePath:** [*Optional*] Base path of API for Swagger setup.<br/>
-**SwaggerCustomOperationId:** [*Optional*] Enable custom Operation Id generation for Swagger. Default is true.<br/>
-**SwaggerDefinitionNames:** [*Optional*] Names for Swagger route instances (definition in Swagger UI). Should only add on to the default as it must start with 'private'. Set to null if you don't want to setup Swagger.<br/>
-**SwaggerRoutePrefix:** [*Optional*] Add an optional prefix in Swaggers route.<br/>
-**SwaggerFilterControllers:** [*Optional*] Controllers that will be hidden from Swagger UI. Case insensitive, searches using contains: *{searchWord}* Defaults to hide Redis APIs. Add onto default to hide other controllers or set to null to show Redis APIs.<br/>
-**SwaggerFilterModels:** [*Optional*] Models that will be hidden from Swagger UI to improve responsiveness. Case insensitive, searches using contains: *{searchWord}*
-
-Web application:
-```
-var builder = WebApplication.CreateBuilder(args);
+### StartupModel
+The 3 startup methods accept the StartupModel which is where you will set all of your application specific values:
+```C#
 var startupModel = new StartupModel()
 {
-  //Configure
-}
+  AppInsightsConnectionString = "", //[Required] Your connection string for Azure App Insights.
+  AppConfigurationConnectionString = "", //[Required] Your connection string for Azure App Configuration.
+  ChannelId = "", //[Required] The name of the application, used for HTTP calls and App Insights logs.
+  AppConfigurationSections = new List<string>?(), //[Optional] Use to pull only specific sections from Azure App Configuration. Otherwise, all values will be pulled.
+  AppConfigRefreshTriggerKey = "", //[Optional] The key-value in App Configuration to be refreshed whenever one is triggered. Default is the Sentinel settings key.
+  UseHeaderValidation = true, //[Optional] Whether to use header middleware for validating the custom headers are in incoming HTTP calls. Default is true.
+  UseCertificateForwarding = false, //[Optional] Whether to use certificate forwarding middleware for authentication. Default is false.
+  UseExceptionFilter = false, //[Optional] Use exception filter for exception handling during HTTP calls. Default is false.
+  RedisConnectionString = "", //[Optional] Your connection string for Redis. Leave null to not configure Redis.
+};
+```
+
+### ApplicationConfig(StartupModel)
+Includes standard setup and configuration of a .NET application. Includes setup for Azure App Insights, custom header propagation and validation, Redis, Swagger, Session, HttpContextAccessor, header forwarding, and certificate validation. If using in a web application and you're also using AddAzureAppConfiguration(StartupModel), place this method **after** AddAzureAppConfiguration.
+
+Web application:
+```C#
+var builder = WebApplication.CreateBuilder(args);
+var startupModel = new StartupModel() { /*Add values*/ }
 builder.AddAzureAppConfiguration(startupModel);
 builder.Services.ApplicationConfiguration(startupModel);
 ```
 
 Console application:
-```
+```C#
 var builder = HostBuilder.ConfigureServices((hostContext, services) =>
 {
-  var startupModel = new StartupModel()
-  {
-    //Configure
-  }
+  var startupModel = new StartupModel() { /*Add values*/ }
   services.ApplicationConfiguration(startupModel);
 };
 ```
@@ -50,12 +45,9 @@ Includes the continued setup and configuration of Azure App Configuration and Az
 Use by including in Program.cs **before** ApplicationConfiguration, add values to the StartupModel then pass it as the input.
 
 Web application:
-```
+```C#
 var builder = WebApplication.CreateBuilder(args);
-var startupModel = new StartupModel()
-{
-  //Configure
-}
+var startupModel = new StartupModel() { /*Add values*/ }
 builder.AddAzureAppConfiguration(startupModel);
 ```
 
@@ -63,12 +55,9 @@ builder.AddAzureAppConfiguration(startupModel);
 Includes standard setup and configuration of a .NET web application. Includes setup for Azure App Configuration, Swagger, HeaderMiddleware, ServiceExceptionFilter, Session, exception handler, routing, HttpsRedirection, and header forwarding.
 Use by including in Program.cs, add values to the StartupModel then pass it as the input.
 
-```
+```C#
 var builder = WebApplication.CreateBuilder(args);
-var startupModel = new StartupModel()
-{
-  //Configure
-}
+var startupModel = new StartupModel() { /*Add values*/ }
 builder.Services.ApplicationConfiguration(startupModel);
 
 //Your continued app setup
@@ -98,7 +87,7 @@ Wrapper around ILogger that automatically attaches the custom headers and format
 The channel-id header allows logs to be filtered based on channel-id name in App Insights.<br/>
 The session-id and transaction-id headers allows a singular failure to be tracked across the entire stack from frontend to backend query.
 
-```
+```C#
 public void LogInformation(HttpContext context, string? message = null, Exception? ex = null);
 ```
 
@@ -108,6 +97,16 @@ HttpContext is required as custom headers are set there. As mentioned before, cr
 
 
 ### Swagger
-
+```C#
+var startupModel = new StartupModel()
+{
+  SwaggerBasePath = [Optional] Base path of API for Swagger setup.
+  SwaggerCustomOperationId = [Optional] Enable custom Operation Id generation for Swagger. Default is true.
+  SwaggerDefinitionNames = [Optional] Names for Swagger route instances (definition in Swagger UI). Should only add on to the default as it must start with 'private'. Leave null if you don't want to setup Swagger.
+  SwaggerRoutePrefix = [Optional] Add an optional prefix in Swaggers route.
+  SwaggerFilterControllers = [Optional] Controllers that will be hidden from Swagger UI. Case insensitive, searches using contains: *{searchWord}* Defaults to hide Redis APIs. Add onto default to hide other controllers or set to null to show Redis APIs.
+  SwaggerFilterModels = [Optional] Models that will be hidden from Swagger UI to improve responsiveness. Case insensitive, searches using contains: *{searchWord}*
+};
+```
 
 ### Redis
