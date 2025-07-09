@@ -28,7 +28,7 @@ Or you can add the project reference directly in your .csproj with (replace the 
 In your Program.cs, add values to the StartupModel then pass it to setup methods.
 
 Web application:
-```
+```C#
 var builder = WebApplication.CreateBuilder(args);
 var startupModel = new StartupModel()
 {
@@ -44,7 +44,7 @@ builder.Services.RooHttpClientConfig(startupModel.ChannelId, httpClients);
 ```
 
 Console application:
-```
+```C#
 var builder = HostBuilder.ConfigureServices((hostContext, services) =>
 {
   var startupModel = new StartupModel()
