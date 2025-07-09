@@ -35,7 +35,7 @@ var startupModel = new StartupModel()
   //Set values
 }
 builder.AddAzureAppConfiguration(startupModel);
-builder.Services.ApplicationConfiguration(startupModel);
+builder.Services.AppConfig(startupModel);
 var httpClients = new Dictionary<string, string>()
 {
   { "YourClientName", "BaseUrlForTheClient" }
@@ -51,7 +51,7 @@ var builder = HostBuilder.ConfigureServices((hostContext, services) =>
   {
     //Set values
   }
-  services.ApplicationConfiguration(startupModel);
+  services.AppConfig(startupModel);
   var httpClients = new Dictionary<string, string>()
   {
     { "YourClientName", "BaseUrlForTheClient" }
