@@ -21,7 +21,7 @@ var startupModel = new StartupModel()
 ```
 
 ### AppConfig(StartupModel)
-Includes standard setup and configuration of a .NET application. It includes setup for Azure App Insights, custom header propagation and validation, Redis, Swagger, Session, HttpContextAccessor, header forwarding, and certificate validation. If you're also using AddAzureAppConfiguration(StartupModel), place this method **after** it, requires the requires the StartupModel.AppInsightsConnectionString and StartupModel.ChannelId values.
+Includes standard setup and configuration of a .NET application. It includes setup for Azure App Insights telemetry, custom header propagation and validation, Redis, Swagger, Session, HttpContextAccessor, header forwarding, and certificate validation. If you're also using AddAzureAppConfiguration(StartupModel), place this method **after** it, requires the requires the StartupModel.AppInsightsConnectionString and StartupModel.ChannelId values.
 
 **Web application:**
 ```C#
@@ -102,18 +102,108 @@ public ExampleClass
 ```
 
 ## Swagger
-The startup configuration methods also include setup for Swagger, the StartupModel includes properties specific to Swagger:
+The startup configuration methods also include setup for Swagger with several properties specific to it. The model defaults to setup and use Swagger so you can just leave the model as is unless you want more configuration as seen below. Swagger will be configured to attach the 3 required headers (channel-id, session-id, and transaction-id) to all requests. They will be visible in the Swagger UI. See below for the relevant StartupModel properties and their use:
 ```C#
 var startupModel = new StartupModel()
 {
-  SwaggerBasePath = "", //[Optional] Base path of API for Swagger setup.
-  SwaggerCustomOperationId = "", //[Optional] Enable custom Operation Id generation for Swagger. Default is true.
-  SwaggerDefinitionNames = [Optional] Names for Swagger route instances (definition in Swagger UI). Should only add on to the default as it must start with 'private'. Leave null if you don't want to setup Swagger.
-  SwaggerRoutePrefix = [Optional] Add an optional prefix in Swaggers route.
-  SwaggerFilterControllers = [Optional] Controllers that will be hidden from Swagger UI. Case insensitive, searches using contains: *{searchWord}* Defaults to hide Redis APIs. Add onto default to hide other controllers or set to null to show Redis APIs.
-  SwaggerFilterModels = [Optional] Models that will be hidden from Swagger UI to improve responsiveness. Case insensitive, searches using contains: *{searchWord}*
+  SwaggerDefinitionNames = ["private"], //[Required] Names for Swagger route instances (definition in Swagger UI). The list must begin with 'private' so either add onto the existing list or ensure that the list passed in begins with it. Set to null if you don't want to use Swagger.
+  SwaggerBasePath = "", //[Optional] Base path of API for Swagger setup, will be added after Hosts URL: $"https://{httpReq.Host.Value}{model.SwaggerBasePath}".
+  SwaggerCustomOperationId = true, //[Optional] Enable custom Operation Id generation for Swagger. Default is true. Custom operation id will be setup like $"{x.ActionDescriptor.RouteValues["controller"]}_{x.HttpMethod}_{x.ActionDescriptor.RouteValues["action"]}".
+  SwaggerRoutePrefix = "", //[Optional] Add an optional prefix in Swaggers route, leave blank to keep default route. Sets the custom route as $"/swagger/{model.SwaggerRoutePrefix}/{documentVersion}/{documentName}/swagger.json".
+  SwaggerFilterControllers = ["redis"], //[Optional] List of controllers to hide from Swagger UI. Case insensitive, searches using string.Contains(searchWord). Default hides Redis APIs. Add onto default to hide other controllers or set to null to show Redis APIs.
+  SwaggerFilterModels = [""], //[Optional] List of models to hide from Swagger UI. Case insensitive, searches using string.Contains(searchWord). Useful if a model is large and causing slowdowns in Swagger.
 };
 ```
-The properties listed as required are required for Swagger to be setup but optional in the StartupModel and can be left null if you don't intend to use Swagger.
+The SwaggerDefinitionNames being listed as required is required for Swagger to be setup but optional in the StartupModel and **must** be set to null if you don't intend to use Swagger.
 
-### Redis
+## ServiceBusService
+The ServiceBusService allows a standardized setup and enqueueing of a message to an Azure Service Bus. Instead of rewriting Service Bus management code, you can just pass in either the Service Bus namespace, queue name, and an authorization token or the full connection string and the ServiceBusService manages the lifetime of the sender.
+```C#
+_serviceBusService.SendToServiceBus("namespace", "queueName", "message", new DefaultAzureCredential());
+```
+
+## RedisService
+The RedisService provides standardized method access to Redis with object hashing and de-hashing included when storing and retrieving from the cache. If you try to use this class without providing the Redis connection string in the StartupModel or setting up Redis on your own, it will fail.
+```C#
+_redisService.SetObject<Example>("key", new Example());
+```
+
+## FeatureManagerService
+The FeatureManagerService is a wrapper for the Azure.FeatureManagement package to check Azure App Configuration Feature Flags.
+```C#
+_featureManagerService.IsFeatureEnabled("featureName");
+```
+
+## ServiceExceptions, ServiceErrors, and ServiceExceptionFilter
+
+# ServiceExceptions
+They are a custom Exception class extension that is meant to provide expanded information for both in-application errors and in Http responses when a failure occurs. Standard Exceptions provide the stack trace but finding additional and related information can be difficult, especially if looking at App Insights logs. The ServiceExpcetion provides the Exception as well as a ServiceError which includes the related Transaction Id, custom ErrorCodes, and the ability to add an additional Message (string) and Details (Dictionary<string, string>).
+```C#
+new ServiceException(432, "error message", new Dictionary<string, string>? { { "key", "value" } }, exception, _headerService.GetTransactionId(headerDictionary));
+
+ServiceError error = new() { Code = 100, CodeName = "yourCodeName", TransactionId = _headerService.GetTransactionId(headerDictionary) };
+new ServiceException(error, exception);
+```
+
+# ServiceErrors
+The ServiceError is a required property of a ServiceException. When creating a ServiceException, a ServiceError is created as well. After initialization, the ServiceError and it's properties are accessible as public properties if additional information needs to be added to the message or details need to be added.
+```C#
+public ErrorCode Code { get; set; } //Custom error codes, see below for description
+
+public string CodeName { get; set; } //Display name of error code
+
+public string? Message { get; set; } //Message associated with the exception
+
+public Dictionary<string, string>? Details { get; set; } //Key/value pairings of additional details about the exception
+
+public string? TransactionId { get; set; } //transaction-id set when exception occurred
+```
+
+**ErrorCodes**
+ErrorCode is a list of error codes designed in the same manor as Http response codes with the intent of both providing more immediate information of an error and allowing specific handling of code errors if required. For example, if code 432 is returned then both you and the application can know that the Http request was missing the session-id immediately without having to debug as extensively.
+
+# ServiceExceptionFilter
+The ServiceExceptionFilter, when enabled, will automatically convert any Exception to a ServiceException and return that instead of just the original Exception. The original Exception will be attached as the Exception property in the ServiceException so it maintains the original if it's needed.
+
+## RooMapper
+The RooMapper is a simple implementation of an object-to-object mapping configuration to remove the need for writing database to object mappings in-code. If no specific property configuration is provided then it will generate a mapping automatically based on property names. If you'd like to configure property mapping, it allows mapping from an objects property, an expression, or a constant value.
+
+# Using RooMapper
+**Create a mapping Profile**
+```C#
+public ExampleMapper : Profile
+{
+  public ExampleMapper()
+  {
+    CreateMap<Source, Destination>()
+      .ForMember(dest => dest.PropertyName, src => src.MapFrom(srcProp => srcProp.PropetyName))
+      .ForMember(dest => dest.PropertyName2, src => src.MapFrom(srcProp => srcProp.PropetyName2 + "expression"))
+      .ForMember(dest => dest.PropertyName3, src => src.MapFrom(srcProp => "constant"));
+  }
+}
+```
+**Configure the mapper in Program.cs**
+Adding the mapper to IServiceCollection adds the IRooMapper to the container, making it available to use with dependency injection in classes.
+```C#
+var mappingConfig = new RooMapperManager(x => { x.AddProfile(new ExampleMapper()); });
+var mapper = mappingConfig.CreateMapper();
+services.AddSingleton(mapper);
+```
+**Use dependency injection to access the mapping methods**
+```C#
+public class ExampleClass
+{
+  private readonly IRooMapper _mapper;
+
+  public ExampleClass(IRooMapper mapper)
+  {
+    _mapper = mapper;
+  }
+
+  public void ExampleMethod()
+  {
+    var source = new Source();
+    var destination = _mapper.Map<Destination>(source);
+  }
+}
+```
