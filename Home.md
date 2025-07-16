@@ -25,7 +25,7 @@ Or you can add the project reference directly in your .csproj with (replace the 
 ```
 
 ### Getting started
-In your Program.cs, add values to the StartupModel then pass it to setup methods.
+In your Program.cs, add values to the [StartupModel](https://github.com/rooged/Azure-Configuration/wiki/Common#startupmodel) then pass it to setup methods.
 
 Web application:
 ```C#
