@@ -49,13 +49,45 @@ var queryParameters = new List<(string Parameter, string Value)>() { ("foo", "ba
 _client.GetAsync("exampleUrl/example", HttpClientNames.ClientName, queryParameters);
 //request URL = "baseUrl/exampleUrl/example?foo=bar"
 ```
-You can provide a cancellation token to terminate a request prematurely.
+Instead of providing the query parameter list you can also input an object where all property names and their corresponding values will be converted to query parameters.
+```C#
+var exampleModel = new ExampleModel() { Foo = "Bar" };
+_client.GetAsync("exampleUrl/example?foo=bar", HttpClientNames.ClientName, exampleModel);
+//request URL = "baseUrl/exampleUrl/example?Foo=Bar"
+```
+Finally, you can provide a cancellation token to terminate a request prematurely.
 ```C#
 _client.GetAsync("exampleUrl/example?foo=bar", HttpClientNames.ClientName, null, new CancellationToken());
 ```
-
 ## PostAsync
-
+The PostAsync methods will make a GET request to the pre-configured base URL + the provided relative URL. PostAsync() will return the HttpResponseMessage while PostAsync<TResult>() will deserialize the HttpResponseMessage Content into the provided object.
+```C#
+HttpResponseMessage response = _client.PostAsync("exampleUrl/example?foo=bar", HttpClientNames.ClientName);
+Example response = _client.PostAsync<Example>("exampleUrl/example?foo=bar", HttpClientNames.ClientName);
+```
+Pass in a request body by passing an object to the endpoint.
+```C#
+var exampleModel = new ExampleModel() { Foo = "Bar" };
+_client.PostAsync("exampleUrl/example?foo=bar", HttpClientNames.ClientName, exampleModel);
+//request = "baseUrl/exampleUrl/example"
+//request body = { "Foo": "Bar" }
+```
+Instead of adding the query parameters yourself, you can also provide a list of tuples with parameter-value pairs that will be appended to the relative URL.
+```C#
+var queryParameters = new List<(string Parameter, string Value)>() { ("foo", "bar") };
+_client.GetAsync("exampleUrl/example", HttpClientNames.ClientName, null, queryParameters);
+//request URL = "baseUrl/exampleUrl/example?foo=bar"
+```
+Instead of providing the query parameter list you can also input an object where all property names and their corresponding values will be converted to query parameters.
+```C#
+var exampleModel = new ExampleModel() { Foo = "Bar" };
+_client.GetAsync("exampleUrl/example?foo=bar", HttpClientNames.ClientName, exampleModel);
+//request URL = "baseUrl/exampleUrl/example?Foo=Bar"
+```
+Finally, you can provide a cancellation token to terminate a request prematurely.
+```C#
+_client.GetAsync("exampleUrl/example?foo=bar", HttpClientNames.ClientName, null, new CancellationToken());
+```
 ## PutAsync
 
 ## DeleteAsync
