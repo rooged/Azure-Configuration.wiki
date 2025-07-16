@@ -123,11 +123,37 @@ _client.DeleteAsync("exampleUrl/example", HttpClientNames.ClientName, queryParam
 ```
 Finally, you can provide a cancellation token to terminate a request prematurely.
 ```C#
-_client.PostAsync("exampleUrl/example?foo=bar", HttpClientNames.ClientName, null, new CancellationToken());
+_client.DeleteAsync("exampleUrl/example?foo=bar", HttpClientNames.ClientName, null, new CancellationToken());
 ```
+
 # Authorization
+If your HTTP request requires a Bearer token then the RooHttpClient can be configured to handle the retrieval and storing of the auth token with little configuration of your own. In cases where the HttpResponseMessage returns a 401 (Unauthorized) status code then the client will automatically retry the request with a newly obtained auth token. This is used for if a token expires and needs to be regenerated, eliminating the need for in-code handling of request retry because of an expired token.
 
 ## AuthenticationInfo Model
+The AuthenticationInfo model is the only place you need to modify to provide authorization for the RooHttpClient.
+```C#
+{
+  AuthenticationStrategy = 0, //[Required] Which type of authorization you'd like to use for this request. AuthenticationStrategy is an enum see below for its values.
+  LoginId = "", //[Optional] Login or username to use for authorization. Used by: OAuth as Username, ApimCertificate as Azure Active Directory client-id, and ApimClientSecret as Azure Active Directory client-id.
+  Password = "", //[Optional] Password for authentication. Used by: OAuth.
+  TokenUrl = "", //[Optional] URL to request a token from. If authentication client base URL isn't configured in startup you must pass the URL including the base, otherwise only pass the relative. Used by: OAuth and Basic.
+  AuthenticationHttpClientName = "", //[Optional] Name of client to use for authentication if a client is configured for it in startup. Used by: OAuth and Basic.
+  ApimScope = "", //[Optional] Azure APIM scope. Used by: ApimCertificate and ApimClientSecret
+  ApimSubscriptionKey = "", //[Optional] Azure APIM subscription key. Used by: ApimCertificate and ApimClientSecret
+  ApimTenantId = "", //[Optional] Azure APIM tenant id. Used by: ApimCertificate and ApimClientSecret
+  ApimCertificateName = "", //[Optional] Name of certificate stored in Azure Key Vault for APIM authentication. Used by: ApimCertificate (via Azure Key Vault)
+  ApimAzureKeyVaultUri = "", //[Optional] URI of Azure Key Vault that stores the certificate for APIM authentication. Used by: ApimCertificate (via Azure Key Vault)
+  ApimAzureToken = new TokenCredential(), //[Optional] Token credential with Certificate Read access to the Azure Key Vault. Used by: ApimCertificate (via Azure Key Vault)
+  ApimCertificate = new X509Certificate2(), //[Optional] Certificate to use for APIM authentication if the certificate isn't stored in Azure Key Vault. Used by: ApimCertificate (via direct certificate)
+  ApimCertificateStringAndPassword = ("", ""), //[Optional] Certificate as a string with RSA password to use for APIM authentication if the certificate isn't stored in Azure Key Vault. Used by: ApimCertificate (via generating certificate)
+  ApimClientSecret = "", //[Optional] APIM client secret for APIM authentication. Used by: ApimClientSecret
+  BasicEncodedContent = new List<(string Name, string Value)>(), //[Optional] Encoded content to send with the authentication request. Used by: Basic
+  Token = "", //[Optional] APIM client secret for APIM authentication. Used by: PassInToken
+  TokenName = "", //[Optional] Name for storing token in the cache, overrides HttpClientName.
+  ForceToken = false, //[Optional] Force new token generation, will delete cached token and create a new one.
+  AdditionalRequestHeaders = new List<(string Name, string Value)>(), //[Optional] Add additional headers to the HTTP request. If a header is needed in both the request and authentication, add it to both Lists.
+  AuthenticationHeaders = new List<(string Name, string Value)>() //[Optional] Add additional headers required for specific authentication strategies.If a header is needed in both the request and authentication, add it to both Lists. Can be used by: OAuth and Basic
+```
 
 ## OAuth
 
@@ -136,6 +162,9 @@ _client.PostAsync("exampleUrl/example?foo=bar", HttpClientNames.ClientName, null
 ## Custom
 
 ## Token Pass Through
+
+## Clear Token
+The ClearToken() method will remove
 
 # Object Deserialization
 
