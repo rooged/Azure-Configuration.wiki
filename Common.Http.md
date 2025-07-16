@@ -127,7 +127,7 @@ _client.DeleteAsync("exampleUrl/example?foo=bar", HttpClientNames.ClientName, nu
 ```
 
 # Authorization
-If your HTTP request requires a Bearer token then the RooHttpClient can be configured to handle the retrieval and storing of the auth token with little configuration of your own. In cases where the HttpResponseMessage returns a 401 (Unauthorized) status code then the client will automatically retry the request with a newly obtained auth token. This is used for if a token expires and needs to be regenerated, eliminating the need for in-code handling of request retry because of an expired token.
+If your HTTP request requires a Bearer token then the RooHttpClient can be configured to handle the retrieval and storing of the auth token with little configuration of your own. In cases where the HttpResponseMessage returns a 401 (Unauthorized) status code then the client will automatically retry the request with a newly obtained auth token. This is used for if a token expires and needs to be regenerated, eliminating the need for in-code handling of request retry because of an expired token. All tokens are added as Authorization Bearer tokens.
 
 The retrieved token will be automatically stored in and retrieved from Redis or MemoryCache if you configure either during startup.
 
@@ -209,53 +209,21 @@ If you don't want to use a certificate to authenticate with APIM then you can di
 ```
 
 ## Basic
-Using the OAuth auth scheme will add 3 key value pairs to the token request; "username" will be the auth username, "password" is the corresponding password, and "grant_type" is set as "password". The token will be stored with an expiration of 1 minute less than the returned expiration time (Expires_In).
+The Basic auth scheme is available if your auth scheme requires non-standard setup or values. You'll have to provide the header-value pairs as well as the value-pairs to add as encoded content with the request. The token will be stored with an expiration of 59 minutes.
 ```C#
 {
-  AuthenticationStrategy = 0, //[Required] Which type of authorization you'd like to use for this request. AuthenticationStrategy is an enum see below for its values.
-  LoginId = "", //[Optional] Login or username to use for authorization. Used by: OAuth as Username, ApimCertificate as Azure Active Directory client-id, and ApimClientSecret as Azure Active Directory client-id.
-  Password = "", //[Optional] Password for authentication. Used by: OAuth.
-  TokenUrl = "", //[Optional] URL to request a token from. If authentication client base URL isn't configured in startup you must pass the URL including the base, otherwise only pass the relative. Used by: OAuth and Basic.
-  AuthenticationHttpClientName = "", //[Optional] Name of client to use for authentication if a client is configured for it in startup. Used by: OAuth and Basic.
-  ApimScope = "", //[Optional] Azure APIM scope. Used by: ApimCertificate and ApimClientSecret
-  ApimSubscriptionKey = "", //[Optional] Azure APIM subscription key. Used by: ApimCertificate and ApimClientSecret
-  ApimTenantId = "", //[Optional] Azure APIM tenant id. Used by: ApimCertificate and ApimClientSecret
-  ApimCertificateName = "", //[Optional] Name of certificate stored in Azure Key Vault for APIM authentication. Used by: ApimCertificate (via Azure Key Vault)
-  ApimAzureKeyVaultUri = "", //[Optional] URI of Azure Key Vault that stores the certificate for APIM authentication. Used by: ApimCertificate (via Azure Key Vault)
-  ApimAzureToken = new TokenCredential(), //[Optional] Token credential with Certificate Read access to the Azure Key Vault. Used by: ApimCertificate (via Azure Key Vault)
-  ApimCertificate = new X509Certificate2(), //[Optional] Certificate to use for APIM authentication if the certificate isn't stored in Azure Key Vault. Used by: ApimCertificate (via direct certificate)
-  ApimCertificateStringAndPassword = ("", ""), //[Optional] Certificate as a string with RSA password to use for APIM authentication if the certificate isn't stored in Azure Key Vault. Used by: ApimCertificate (via generating certificate)
-  ApimClientSecret = "", //[Optional] APIM client secret for APIM authentication. Used by: ApimClientSecret
-  BasicEncodedContent = new List<(string Name, string Value)>(), //[Optional] Encoded content to send with the authentication request. Used by: Basic
-  Token = "", //[Optional] APIM client secret for APIM authentication. Used by: PassInToken
-  TokenName = "", //[Optional] Name for storing token in the cache, overrides HttpClientName.
-  ForceToken = false, //[Optional] Force new token generation, will delete cached token and create a new one.
-  AdditionalRequestHeaders = new List<(string Name, string Value)>(), //[Optional] Add additional headers to the HTTP request. If a header is needed in both the request and authentication, add it to both Lists.
-  AuthenticationHeaders = new List<(string Name, string Value)>() //[Optional] Add additional headers required for specific authentication strategies.If a header is needed in both the request and authentication, add it to both Lists. Can be used by: OAuth and Basic
+  TokenUrl = "", //[Required] URL to request a token from. If authentication client base URL isn't configured in startup you must pass the URL including the base, otherwise only pass the relative.
+  AuthenticationHttpClientName = "", //[Optional] Name of client to use for authentication if a client is configured for it in startup.
+  BasicEncodedContent = new List<(string Name, string Value)>(), //[Optional] Encoded content to send with the authentication request.
+  AuthenticationHeaders = new List<(string Name, string Value)>() //[Optional] Add additional headers required for the authentication request. If a header is needed in both the request and authentication, add it to both Lists.
+}
 ```
-## Token Pass Through
+## Pass In Token
+The PassInToken auth scheme is available if you prefer to manage the token on your own but still need a request to have a token. The token will not be stored in a cache by RooHttpClient.
 ```C#
 {
-  AuthenticationStrategy = 0, //[Required] Which type of authorization you'd like to use for this request. AuthenticationStrategy is an enum see below for its values.
-  LoginId = "", //[Optional] Login or username to use for authorization. Used by: OAuth as Username, ApimCertificate as Azure Active Directory client-id, and ApimClientSecret as Azure Active Directory client-id.
-  Password = "", //[Optional] Password for authentication. Used by: OAuth.
-  TokenUrl = "", //[Optional] URL to request a token from. If authentication client base URL isn't configured in startup you must pass the URL including the base, otherwise only pass the relative. Used by: OAuth and Basic.
-  AuthenticationHttpClientName = "", //[Optional] Name of client to use for authentication if a client is configured for it in startup. Used by: OAuth and Basic.
-  ApimScope = "", //[Optional] Azure APIM scope. Used by: ApimCertificate and ApimClientSecret
-  ApimSubscriptionKey = "", //[Optional] Azure APIM subscription key. Used by: ApimCertificate and ApimClientSecret
-  ApimTenantId = "", //[Optional] Azure APIM tenant id. Used by: ApimCertificate and ApimClientSecret
-  ApimCertificateName = "", //[Optional] Name of certificate stored in Azure Key Vault for APIM authentication. Used by: ApimCertificate (via Azure Key Vault)
-  ApimAzureKeyVaultUri = "", //[Optional] URI of Azure Key Vault that stores the certificate for APIM authentication. Used by: ApimCertificate (via Azure Key Vault)
-  ApimAzureToken = new TokenCredential(), //[Optional] Token credential with Certificate Read access to the Azure Key Vault. Used by: ApimCertificate (via Azure Key Vault)
-  ApimCertificate = new X509Certificate2(), //[Optional] Certificate to use for APIM authentication if the certificate isn't stored in Azure Key Vault. Used by: ApimCertificate (via direct certificate)
-  ApimCertificateStringAndPassword = ("", ""), //[Optional] Certificate as a string with RSA password to use for APIM authentication if the certificate isn't stored in Azure Key Vault. Used by: ApimCertificate (via generating certificate)
-  ApimClientSecret = "", //[Optional] APIM client secret for APIM authentication. Used by: ApimClientSecret
-  BasicEncodedContent = new List<(string Name, string Value)>(), //[Optional] Encoded content to send with the authentication request. Used by: Basic
-  Token = "", //[Optional] APIM client secret for APIM authentication. Used by: PassInToken
-  TokenName = "", //[Optional] Name for storing token in the cache, overrides HttpClientName.
-  ForceToken = false, //[Optional] Force new token generation, will delete cached token and create a new one.
-  AdditionalRequestHeaders = new List<(string Name, string Value)>(), //[Optional] Add additional headers to the HTTP request. If a header is needed in both the request and authentication, add it to both Lists.
-  AuthenticationHeaders = new List<(string Name, string Value)>() //[Optional] Add additional headers required for specific authentication strategies.If a header is needed in both the request and authentication, add it to both Lists. Can be used by: OAuth and Basic
+  Token = "", //[Required] The token to attach to your request.
+}
 ```
 ## Clear Token
 The ClearToken() method will remove the value that is currently stored in either Redis or MemoryCache, depending on implementation. If neither cache is used then this does nothing.
@@ -265,9 +233,21 @@ ClearToken("tokenName");
 _redis.Get("tokenName"); //returns null
 ```
 
-# Object Deserialization
+# Object Deserialization and SerializationSettings
+As mentioned in the RooHttpClient section, the client can deserialize objects on it's own using a default configuration with Newtonsoft.Json. If you need to modify Newtonsoft's serialization settings or prefer to use System.Text.Json to deserialize then you can use the SerializationSettings model to configure the deserialization as needed.
+```C#
+{
+  ReadAsString = false, //[Required] Read response as a string when deserializing, default is false.
+  UseDefaultSerializationSettings = false, //[Required] Use default Newtonsoft.Json serialization settings. Default settings are: ContractResolver = new CamelCasePropertyNamesContractResolver(), DateTimeZoneHandling = DateTimeZoneHandling.Local, NullValueHandling = NullValueHandling.Ignore. Default of property is false.
+  JsonSerializerSettings = new JsonSerializerSettings(), //[Optional] Newtonsoft.Json serializer settings. Will override default settings if UseDefaultSerializationSettings is set to true.
+  JsonSerializerOptions = new JsonSerializerOptions() //[Optional] Use System.Text.Json and apply these serializer settings. Will override using Newtonsoft.Json even if UseDefaultSerializerSettings and JsonSerializerSettings also set.
+}
+```
 
-## SerializationSettings Model
-
-# RooHttpClient Properties
-HttpContext, SessionId, TransactionId, ChannelId, UserInfo
+# RooHttpClient Additional Properties
+RooHttpClient also contains additional properties that allow you to override values pertaining to the default custom headers (session-id, transaction-id, channel-id, user-info) that are attached to every request. Set these properties to override the existing values.
+**HttpContext:** Pass in a new or default HttpContext that will be used to obtain all custom headers from the current Reqest.Headers (incoming request).
+**SessionId:** Pass in to override the current session-id both from the incoming request and one generated in the current application.
+**TransactionId:** Pass in to override the newly generated transaction id.
+**ChannelId:** Pass in to override the channel id that's stored locally.
+**UserInfo:** Pass in to either add user info to the request on it's own or override the existing user info from the incoming request.
