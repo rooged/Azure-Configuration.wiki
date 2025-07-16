@@ -1,20 +1,80 @@
-Includes a HttpClient wrapper that handles adding the custom headers from Common, authentication using pre-built methods (OAuth, Azure APIM, or custom), allows storing tokens in either Redis or local memory, and handles object deserialization. The client is setup in program start and available through Dependency Injection with no further configuration at call time besides the relative request URL, the pre-configured client name, and, if authorization is required, setting the necessary authorization model components. Common.Http has a dependency on Common.
+Includes a HttpClient wrapper that handles adding the custom headers from Common and handles object deserialization. The client can handle authentication using pre-built methods such as OAuth and Azure APIM or custom methods such as custom configured authorization and token pass through if you plan on handling the token on your own. The client can also handle storing tokens in either Redis or local memory. The client is setup in program start and available through Dependency Injection with no further configuration at call time besides the relative request URL, the pre-configured client name, and, if authorization is required, setting the necessary authorization model components. Common.Http has a dependency on Common.
 
-## Project Startup
+# Project Startup and Configuration
 The RooHttpClient is setup in Program.cs, with options to use Redis, MemoryCache, or nothing for storing authorization tokens. 
 
-### RooHttpClientConfig(string, List<(string or Enum, string)>, string?, bool?)
-Configures the RooHttpClient and adds it to the container for Dependency Injection. The list pairs of clients should be intended client names and their base URL's. To use Redis to store the tokens, pass in the connection string but ensure you've already configured Redis using Common.ApplicationConfig(StartupModel) or manually. To use MemoryCache, pass in true. If both are passed in then Redis takes precedence. If no caching is provided but you plan to use Azure APIM, it will **always** use MemoryCache to store the token to prevent 429 codes from requesting too many tokens.
+## RooHttpClientConfig(string, List<(Enum, string)>, string?, bool?)
+Configures the RooHttpClient and adds it to the service container for Dependency Injection. The list tuple of clients should be intended client names and their base URL's. Enum.Name.ToString() will be used to set the client name. To use Redis to store the tokens, pass in the connection string but ensure you've already configured Redis using Common.ApplicationConfig(StartupModel) or on your own. To use MemoryCache, pass in true. If both are passed in then Redis takes precedence. If no caching is provided but you plan to use Azure APIM, it will **always** use MemoryCache to store the token to prevent 429 codes from requesting too many tokens.
 ```C#
-var httpClients = new Dictionary<string, string>()
+var httpClients = new List<(Enum Name, string BaseUrl)>()
 {
-  { "YourClientName", "BaseUrlForTheClient" }
+  (HttpClientNames.YourClientName, "BaseUrlForTheClient")
 };
 builder.Services.RooHttpClientConfig(startupModel.ChannelId, httpClients, [redisConnectionString], [useMemoryCache]);
 ```
+RooHttpClientConfig(string, List<(string, string)>, string?, bool?) is also an available startup configuration method but using non-constant string values for client names is not a recommended design pattern as it is more prone to misspelling errors.
+
+Ensure that your base URL's end with '/' unless your base URL can have query parameters, then make sure to begin all relative URL's with '/'.
 
 ## Dependency Injection
 Once the RooHttpClient is configured in startup, it's available for use in the application using dependency injection.
+```C#
+public ExampleClass
+{
+  private readonly IRooHttpClient _client;
 
-### RooHttpClient()
-GET, POST, PUT, and DELETE
+  public ExampleClass(IRooHttpClient client)
+  {
+    _client = client;
+  }
+
+  public void Example()
+  {
+    var response = _client.GetAsync("relativeUrl?example=example1", HttpClientNames.YourClientName);
+  }
+}
+```
+# RooHttpClient
+The RooHttpClient once configured, can handle all aspects of an HTTP request, simplifying and standardizing code to reduce project development time and maintenance.
+
+## GetAsync
+The GetAsync methods will make a GET request to the pre-configured base URL + the provided relative URL. GetAsync() will return the HttpResponseMessage while GetAsync<TResult>() will deserialize the HttpResponseMessage Content into the provided object.
+```C#
+HttpResponseMessage response = _client.GetAsync("exampleUrl/example?foo=bar", HttpClientNames.ClientName);
+Example response = _client.GetAsync<Example>("exampleUrl/example?foo=bar", HttpClientNames.ClientName);
+```
+Instead of adding the query parameters yourself, you can also provide a list of tuples with parameter-value pairs that will be appended to the relative URL.
+```C#
+var queryParameters = new List<(string Parameter, string Value)>() { ("foo", "bar") };
+_client.GetAsync("exampleUrl/example", HttpClientNames.ClientName, queryParameters);
+//request URL = "baseUrl/exampleUrl/example?foo=bar"
+```
+You can provide a cancellation token to terminate a request prematurely.
+```C#
+_client.GetAsync("exampleUrl/example?foo=bar", HttpClientNames.ClientName, null, new CancellationToken());
+```
+
+## PostAsync
+
+## PutAsync
+
+## DeleteAsync
+
+# Authorization
+
+## AuthenticationInfo Model
+
+## OAuth
+
+## Azure APIM
+
+## Custom
+
+## Token Pass Through
+
+# Object Deserialization
+
+## SerializationSettings Model
+
+# RooHttpClient Properties
+HttpContext, SessionId, TransactionId, ChannelId, UserInfo
