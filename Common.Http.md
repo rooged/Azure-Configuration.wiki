@@ -142,13 +142,28 @@ The AuthenticationInfo model is the only place you need to modify to provide aut
 }
 ```
 ### AuthenticationStrategy
-**None = 0:** No authentication will be done, no token will be retrieved.
-**OAuth = 1:** Authenticate using OAuth.
-**ApimCertificate = 2:** Authenticate using Azure APIM with a certificate authorized by APIM.
-**ApimClientSecret = 3:** Authenticate using Azure APIM with your client secret id. Not recommended, you should use a certificate to authorized with APIM.
-**Basic = 4:** Authenticate using a basic auth scheme.
-**PassInToken = 5:** Pass in a token that you've retrieved on your own.
+**None = 0:** No authentication will be done, no token will be retrieved.<br/>
+**OAuth = 1:** Authenticate using OAuth.<br/>
+**ApimCertificate = 2:** Authenticate using Azure APIM with a certificate authorized by APIM.<br/>
+**ApimClientSecret = 3:** Authenticate using Azure APIM with your client secret id. Not recommended, you should use a certificate to authorize with APIM.<br/>
+**Basic = 4:** Authenticate using a basic auth scheme.<br/>
+**PassInToken = 5:** Pass in a token that you've retrieved on your own.<br/>
 
+### Example RooHttpClient with authentication
+The below example will request a token using the OAuth strategy, it will use the named HttpClient "authClientName" that was configured during startup with a relative URL for the token as "relativeUrl/token/v2/tokenUrl". If the token is successfully retrieved, it will then make the request using the named client "ClientName" with the relative URL of "exampleUrl/example?foo=bar".
+```C#
+_client.AuthenticationInfo = new()
+{
+  AuthenticationStrategy = 1,
+  TokenName = "tokeName",
+  LoginId = "oAuthUsername",
+  Password = ""oAuthPassword,
+  TokenUrl = "relativeUrl/token/v2/tokenUrl",
+  AuthenticationHttpClientName = "authClientName",
+  AuthenticationHeaders = new List<(string Name, string Value)>() { ("additionalHeader", "additionalValue") }
+};
+_client.GetAsync("exampleUrl/example?foo=bar", HttpClientNames.ClientName);
+```
 ## OAuth
 Using the OAuth auth scheme will add 3 key value pairs to the token request; "username" will be the auth username, "password" is the corresponding password, and "grant_type" is set as "password". The token will be stored with an expiration of 1 minute less than the returned expiration time (Expires_In).
 ```C#
@@ -246,8 +261,13 @@ As mentioned in the RooHttpClient section, the client can deserialize objects on
 
 # RooHttpClient Additional Properties
 RooHttpClient also contains additional properties that allow you to override values pertaining to the default custom headers (session-id, transaction-id, channel-id, user-info) that are attached to every request. Set these properties to override the existing values.
+
 **HttpContext:** Pass in a new or default HttpContext that will be used to obtain all custom headers from the current Reqest.Headers (incoming request).
+
 **SessionId:** Pass in to override the current session-id both from the incoming request and one generated in the current application.
+
 **TransactionId:** Pass in to override the newly generated transaction id.
+
 **ChannelId:** Pass in to override the channel id that's stored locally.
+
 **UserInfo:** Pass in to either add user info to the request on it's own or override the existing user info from the incoming request.
