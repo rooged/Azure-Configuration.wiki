@@ -139,48 +139,189 @@ string result = value.ToSafeInt("abc"); //returns string.Empty
 Mask the address of an email but not the domain.
 ```C#
 var value = "example@example.com";
-string result = value.ToInt(); //returns ex***@example.com
-var value = "e@example.com";
-string result = value.ToInt(); //returns e***@example.com
+string result = value.MaskEmail(); //returns ex***@example.com
+var value = "ex@example.com";
+string result = value.MaskEmail(); //returns ex***@example.com
 var value = "";
-string result = value.ToSafeInt(); //returns string.Empty
+string result = value.MaskEmail(); //returns string.Empty
 ```
 ### FirstCharToUpper
 Capitalizes the first character of a string.
 ```C#
 var value = "abc";
-int result = value.ToInt(); //returns Abc
+int result = value.FirstCharToUpper(); //returns Abc
 var value = "Abc";
-int? result = value.ToInt(); //returns Abc
-var value = "abc";
-int result = value.ToSafeInt(); //returns 0
+int? result = value.FirstCharToUpper(); //returns Abc
+var value = "";
+int result = value.FirstCharToUpper(); //returns string.Empty
 ```
-### ToInt and ToSafeInt
+### Base64Encode
+Converts a string to a base 64 encoded string by encoding to UTF8 then converting to the string.
 ```C#
-var value = "123";
-int result = value.ToInt(); //returns 123
-var value = "abc";
-int? result = value.ToInt(); //returns null
-var value = "abc";
-int result = value.ToSafeInt(); //returns 0
+var value = "example";
+string result = value.Base64Encode(); //returns ZXhhbXBsZQ==
+var value = "";
+string result = value.Base64Encode(); //returns string.Empty
 ```
-### ToInt and ToSafeInt
+### IsNullOrEmpty
+Checks if the string is null or empty (length = 0). Does the same thing as string.IsNullOrEmpty but as a type extension.
 ```C#
-var value = "123";
-int result = value.ToInt(); //returns 123
 var value = "abc";
-int? result = value.ToInt(); //returns null
-var value = "abc";
-int result = value.ToSafeInt(); //returns 0
+string result = value.IsNullOrEmpty(); //returns false
+var value = "";
+string result = value.IsNullOrEmpty(); //returns true
+string? value = null;
+string result = value.IsNullOrEmpty(); //returns true
 ```
+
+## DateTime Extensions
+The DateTime extensions provide methods for adding only business days, getting the number of days between dates, remove milliseconds, and convert to the 3 main US time zones (pacific, eastern, and central).
+### AddBusinessDays
+Adds only business (non-weekend) days to a date. Does **not** account for holidays, this only skips weekends.
+```C#
+var value = DateTime.Now; //This day being a Monday (1/1)
+DateTime result = value.AddBusinessDays(5); //returns the next Monday (1/8) 5 business days + 2 weekend days
+var value = DateTime.Now; //This day being a Monday (1/1)
+DateTime result = value.AddBusinessDays(7); //returns the next Wednesday (1/10) 7 business days + 2 weekend days
+var value = DateTime.Now; //This day being a Saturday (1/1)
+DateTime result = value.AddBusinessDays(5); //returns the next Friday (1/7)
+```
+### GetBusinessDaysBetweenDates
+Gets the number of business (non-weekend) days between two dates. Does **not** account for holidays, this only skips weekends.
+```C#
+var value = DateTime.Now; //This day being a Monday (1/1)
+var value2 = value.AddDays(7); //This day being a Monday (1/8)
+DateTime result = value.GetBusinessDaysBetweenDates(value2); //returns 5, 5 business days + 2 weekend days
+var value = DateTime.Now; //This day being a Monday (1/1)
+var value2 = value.AddDays(9); //This day being a Monday (1/10)
+DateTime result = value.GetBusinessDaysBetweenDates(value2); //returns 7, 7 business days + 2 weekend days
+var value = DateTime.Now; //This day being a Saturday (1/1)
+var value2 = value.AddDays(3); //This day being a Tuesday (1/4)
+DateTime result = value.GetBusinessDaysBetweenDates(value2); //returns 2, 2 business days + 1 weekend day
+```
+### GetDaysBetweenDates
+Gets the number of days between two dates.
+```C#
+var value = DateTime.Now; //This day being a Monday (1/1)
+var value2 = value.AddDays(7); //This day being a Monday (1/8)
+DateTime result = value.GetDaysBetweenDates(value2); //returns 7
+```
+### GetYearsBetweenDates
+Gets the number of years between two dates.
+```C#
+var value = DateTime.Now; //This day being a the year 2000
+var value2 = value.AddYears(5); //This day being the year 2005
+DateTime result = value.GetYearsBetweenDates(value2); //returns 5
+```
+### RemoveMilliseconds
+Returns a new DateTime object with the milliseconds set to 0.
+```C#
+var value = DateTime.Now; //The value being 01/01/2000 01:01:01.123456
+DateTime result = value.GetBusinessDaysBetweenDates(value2); //returns 01/01/2000 01:01:01
+```
+### ToEst
+Returns a new DateTime object with the time set to Eastern UTC-5.
+```C#
+var value = DateTime.Now; //The time being 01/01/2000 12:00:00 (12pm pacific)
+DateTime result = value.ToEst(); //returns 01/01/2000 15:00:00 (3pm eastern)
+```
+### ToEstFromUtc
+Returns a new DateTime object with the time set to Eastern UTC-5 when the original time was in UTC.
+```C#
+var value = DateTime.Now; //The time being 01/01/2000 17:00:00 (5pm UTC)
+DateTime result = value.ToEstFromUtc(); //returns 01/01/2000 12:00:00 (12pm eastern)
+```
+### ToPst
+Returns a new DateTime object with the time set to Pacific UTC-8.
+```C#
+var value = DateTime.Now; //The time being 01/01/2000 15:00:00 (3pm eastern)
+DateTime result = value.ToPst(); //returns 01/01/2000 12:00:00 (12pm pacific)
+```
+### ToPstFromUtc
+Returns a new DateTime object with the time set to Pacific UTC-8 when the original time was in UTC.
+```C#
+var value = DateTime.Now; //The time being 01/01/2000 20:00:00 (8pm UTC)
+DateTime result = value.ToPstFromUtc(); //returns 01/01/2000 12:00:00 (12pm pacific)
+```
+### ToCst
+Returns a new DateTime object with the time set to Central UTC-6.
+```C#
+var value = DateTime.Now; //The time being 01/01/2000 12:00:00 (12pm pacific)
+DateTime result = value.ToCst(); //returns 01/01/2000 14:00:00 (2pm central)
+```
+### ToCstFromUtc
+Returns a new DateTime object with the time set to Central UTC-6 when the original time was in UTC.
+```C#
+var value = DateTime.Now; //The time being 01/01/2000 18:00:00 (6pm UTC)
+DateTime result = value.ToCstFromUtc(); //returns 01/01/2000 12:00:00 (12pm central)
+```
+
+## Enum Extensions
+The Enum extensions provides methods for retrieving the Display(Name) attribute from System.ComponentModel.DataAnnotations.
+### GetDisplayName and GetSafeDisplayName
+```C#
+public enum Example
+{
+  [Display(Name = "example")]
+  Example = 0,
+  ExampleNull = 1
+}
+string result = Example.Name.GetDisplayName(); //returns example
+string? result = ExampleNull.Name.GetDisplayName(); //returns null
+string result = ExampleNull.Name.GetSafeDisplayName(); //returns string.Empty
+```
+
+## Object Extensions
+The object extensions provides methods for converting an object to a query string and converting an object to a base 64 string.
+### ToQueryString
+Converts an object's properties to a query string ({propertyName}={value}&{propertyName2}={value2}&...)
+```C#
+public Example
+{
+  public string Property { get; set; }
+  public int Property2 { get; set; }
+}
+var value = new Example() { Property = "value", Property2 = 1 };
+string result = value.ToQueryString(); //returns ?Property=value&Property2=1
+```
+### ConvertToBase64
+Converts a Stream to a base 64 encoded string by reading the stream to a byte array and then converting the array to a stream.
+
+## ActionResult Extensions
+The ActionResult extensions provides methods for safely retrieving the value of from an OkObjectResult.
+### GetValue<T>
+```C#
+var value = OkObjectResult("test");
+string result = value.GetValue(); //returns test
+```
+
 ## FilePath Extensions
-The FilePath extensions aren't actually extensions since they'd be string extensions and would convolute the other string extensions.
+The FilePath extensions aren't actually extension methods since they'd be string extensions and would convolute the other string extensions. So they're access as a static class.
 ```C#
 string fullPath = FilePath.GetFullPath(path);
 ```
+### CheckValidFileName
+Checks if a string contains invalid file name characters. Returns true if the name is valid, false if the name contains invalid characters. Returns false if the name is null, empty, or contains only whitespace.
+```C#
+var value = "example";
+string result = FilePath.CheckValidFilePath(value); //returns true
+var value = "examp|e";
+string result = FilePath.CheckValidFilePath(value); //returns false
+var value = "";
+string result = FilePath.CheckValidFilePath(value); //returns false
+```
+### CheckValidFilePath
+Checks if a string contains invalid file path characters. Returns true if the path is valid, false if the path contains invalid characters. Returns false if the path is null, empty, or contains only whitespace.
+```C#
+var value = "\example";
+string result = FilePath.CheckValidFilePath(value); //returns true
+var value = "\examp|e";
+string result = FilePath.CheckValidFilePath(value); //returns false
+var value = "";
+string result = FilePath.CheckValidFilePath(value); //returns false
+```
 
 ## Azure Blob and Azure File Share
-
 ### Project Startup
 The implementations for these are not included in the rest of the program startup so if using these services you will need to add them to dependency injection container yourself.
 ```C#
