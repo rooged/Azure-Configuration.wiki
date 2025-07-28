@@ -296,7 +296,7 @@ string result = value.GetValue(); //returns test
 ```
 
 ## FilePath Extensions
-The FilePath extensions aren't actually extension methods since they'd be string extensions and would convolute the other string extensions. So they're access as a static class.
+The FilePath extensions aren't actually extension methods since they'd be string extensions and would convolute the other string extensions. So they're accessed as a static class.
 ```C#
 string fullPath = FilePath.GetFullPath(path);
 ```
@@ -319,6 +319,22 @@ var value = "\examp|e";
 string result = FilePath.CheckValidFilePath(value); //returns false
 var value = "";
 string result = FilePath.CheckValidFilePath(value); //returns false
+```
+### GetFullPath
+Gets the absolute path based on the applications current base directory. Returns string.Empty if the path is null, empty, or contains only whitespace.
+### GetBasePath
+Generates the base path with a base path and non-absolute path, do **not** use with user inputs since it doesn't validate the paths. Returns string.Empty if the path is null, empty, or contains only whitespace.
+### BuildValidPathFromAllowedPath
+Builds a safe, valid path from two strings with the second input being the base path (allowedPath). Checks for rooted paths, reserved names (on Windows devices), valid path's, and valid URL's.
+### ValidateUrl
+Checks that a URL is valid. Returns true if it is. Returns false if the path is null, empty, and URL scheme is HTTPS/HTTP.
+```C#
+var value = "https://example.com";
+string result = FilePath.ValidateUrl(value); //returns true
+var value = "example.com";
+string result = FilePath.ValidateUrl(value); //returns false
+var value = "";
+string result = FilePath.ValidateUrl(value); //returns false
 ```
 
 ## Azure Blob and Azure File Share
