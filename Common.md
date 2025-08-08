@@ -17,6 +17,7 @@ var startupModel = new StartupModel()
   UseCertificateForwarding = false, //[Optional] Whether to use certificate forwarding middleware for authentication. Default is false.
   UseExceptionFilter = false, //[Optional] Use exception filter for exception handling during HTTP calls. Default is false.
   RedisConnectionString = "", //[Optional] Your connection string for Redis. Leave null to not configure Redis.
+  BasePath = "", //[Optional] Whether to append additional URL path on the base path of controller endpoints.
 };
 ```
 
@@ -114,12 +115,18 @@ var startupModel = new StartupModel()
   SwaggerRoutePrefix = "", //[Optional] Add an optional prefix in Swaggers route, leave blank to keep default route. Sets the custom route as $"/swagger/{model.SwaggerRoutePrefix}/{documentVersion}/{documentName}/swagger.json".
   SwaggerFilterControllers = ["redis"], //[Optional] List of controllers to hide from Swagger UI. Case insensitive, searches using string.Contains(searchWord). Default hides Redis APIs. Add onto default to hide other controllers or set to null to show Redis APIs.
   SwaggerFilterModels = [""], //[Optional] List of models to hide from Swagger UI. Case insensitive, searches using string.Contains(searchWord). Useful if a model is large and causing slowdowns in Swagger.
+  BasePath = "" //[Optional] Append additional URL path on the base path of Swagger endpoints. Used in main config as well.
 };
 ```
 The SwaggerDefinitionNames being listed as required is required for Swagger to be setup but optional in the StartupModel and **must** be set to null if you don't intend to use Swagger.
 
 # ServiceBusService
-The ServiceBusService allows a standardized setup and enqueueing of a message to an Azure Service Bus. Instead of rewriting Service Bus management code, you can just pass in either the Service Bus namespace, queue name, and an authorization token or the full connection string and the ServiceBusService manages the lifetime of the sender.
+The ServiceBusService allows a standardized setup and enqueueing of a message to an Azure Service Bus. Instead of rewriting Service Bus management code, you can just pass in either the Service Bus namespace, queue name, and an authorization token or the full connection string and the ServiceBusService manages the lifetime of the sender.<br/>
+**Startup:** The Service Bus class must be added to the dependency injection container before it can be used. Add this line in Program.cs.
+```C#
+base.Services.TryAddSingleton<IServiceBusService, ServiceBusService>();
+```
+**Usage:** The service can then be used with dependency injection.
 ```C#
 _serviceBusService.SendToServiceBus("namespace", "queueName", "message", new DefaultAzureCredential());
 ```
