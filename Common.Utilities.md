@@ -173,6 +173,93 @@ string result = value.IsNullOrEmpty(); //returns true
 string? value = null;
 string result = value.IsNullOrEmpty(); //returns true
 ```
+### IsNullEmptyOrWhitespace
+Checks if the string is null, empty (length = 0), or only whitespace characters. Does the same thing as string.IsNullOrWhitespace but as a type extension.
+```C#
+var value = "abc";
+string result = value.IsNullOrEmpty(); //returns false
+var value = "";
+string result = value.IsNullOrEmpty(); //returns true
+string? value = null;
+string result = value.IsNullOrEmpty(); //returns true
+string value = " /n";
+string result = value.IsNullOrEmpty(); //returns true
+```
+
+## Char Extensions
+The char extensions primarily deal with converting a letter cases and checking if a character is a letter or digit.
+### ToLower
+Converts an uppercase letter to a lowercase letter. If not a letter, returns the original character.
+```C#
+var value = "A";
+char result = value.ToLower(); //returns a
+var value = "a";
+char result = value.ToLower(); //returns a
+var value = "8";
+char result = value.ToLower(); //returns 8
+```
+### ToUpper
+Converts a lowercase letter to an uppercase letter. If not a letter, returns the original character.
+```C#
+var value = "a";
+char result = value.ToUpper(); //returns A
+var value = "A";
+char result = value.ToUpper(); //returns A
+var value = "8";
+char result = value.ToUpper(); //returns 8
+```
+### IsLetter
+Checks if a character is a letter. If a letter returns true, if not a letter returns false.
+```C#
+var value = "a";
+char result = value.IsLetter(); //returns true
+var value = "3";
+char result = value.IsLetter(); //returns false
+var value = "%";
+char result = value.IsLetter(); //returns false
+```
+### IsUpper
+Checks if a character is an uppercase letter. If an uppercase letter returns true, if not returns false.
+```C#
+var value = "A";
+char result = value.IsUpper(); //returns true
+var value = "a";
+char result = value.IsUpper(); //returns false
+var value = "%";
+char result = value.IsUpper(); //returns false
+```
+### IsLower
+Checks if a character is a lowercase letter. If an lowercase letter returns true, if not returns false.
+```C#
+var value = "a";
+char result = value.IsLower(); //returns true
+var value = "A";
+char result = value.IsLower(); //returns false
+var value = "%";
+char result = value.IsLower(); //returns false
+```
+### IsDigit
+Checks if a character is a digit (0-9). If a digit returns true, if not a digit returns false.
+```C#
+var value = "2";
+char result = value.IsDigit(); //returns true
+var value = "A";
+char result = value.IsDigit(); //returns false
+var value = "%";
+char result = value.IsDigit(); //returns false
+```
+### IsAlphanumeric
+Checks if a character is alphanumeric (either a letter or digit (0-9)). If a letter or digit returns true, if not returns false.
+```C#
+var value = "a";
+char result = value.IsAlphanumeric(); //returns true
+var value = "A";
+char result = value.IsAlphanumeric(); //returns true
+var value = "0";
+char result = value.IsAlphanumeric(); //returns true
+var value = "%";
+char result = value.IsAlphanumeric(); //returns false
+```
 
 ## DateTime Extensions
 The DateTime extensions provide methods for adding only business days, getting the number of days between dates, remove milliseconds, and convert to the 3 main US time zones (pacific, eastern, and central).
@@ -337,10 +424,26 @@ var value = "";
 string result = FilePath.ValidateUrl(value); //returns false
 ```
 
-## Azure Blob and Azure File Share
-### Project Startup
-The implementations for these are not included in the rest of the program startup so if using these services you will need to add them to dependency injection container yourself.
+# BlobService
+Service for interacting with Azure Blob storage. It includes methods for getting the storage URL, creating Blob Container clients, creating Blob clients, getting files, deleting Blobs, and uploading files. The service also caches the created Blob Container clients and Blob clients so that clients can be reused without creating a new connection.
+## Project Startup
+To make use of the blob service you must add it to the service container in Program.cs.
 ```C#
-builder.Services.TryAddSingleton<IAzureBlobService, AzureBlobService>();
-builder.Services.TryAddSingleton<IAzureBlobUploader, AzureBlobUploader>();
+builder.Services.TryAddSingleton<IBlobService, BlobService>();
 ```
+## GetAzureStorageUrl
+Creates and returns the Azure Blob storage URL from the storage name, container name, and blob name.
+## GetContainerClient
+Creates and caches a BlobContainerClient. Checks if a client with the same storage name and container name exists, returns that instead of creating a new client. Otherwise, creates a new client from the storage and container name's.
+## GetBlobClient
+Creates and caches a BlobClient. Checks if a client with the same blob name exists, returns that instead of creating a new client. Otherwise, creates a new client from an existing BlobContainerClient and blob name.
+
+# FileShareService
+Service for interacting with Azure File Share storage. It includes methods for creating Share clients, checking if a directory exists, creating a directory, retrieving files, and uploading files. The service also caches the created Share clients so that clients can be reused without creating a new connection.
+## Project Startup
+To make use of the file share service you must add it to the service container in Program.cs.
+```C#
+builder.Services.TryAddSingleton<IFileShareService, FileShareService>();
+```
+## CreateFileShareClient
+Creates and caches a ShareClient. Checks if a client with the same storage name and container name exists, returns that instead of creating a new client. Otherwise, creates a new client from the storage connection string and file share name.
